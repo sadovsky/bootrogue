@@ -1,3 +1,4 @@
 .tools/
 build/
 boot/vmlinuz
+__pycache__/
