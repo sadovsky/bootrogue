@@ -28,7 +28,13 @@ menuentry "Linux (it is at the bottom of a dungeon)" {
 Die or give up and you are back at the menu. Your score rides into Linux on
 the kernel command line.
 
-## Play it
+## Play it in a browser
+
+**https://manvsmidi.com/play/bootrogue/** runs the same GRUB and the same
+module on an emulated PC ([v86](https://github.com/copy/v86)). Win, and a
+32-bit Linux boots in the tab.
+
+## Play it locally
 
 ```
 tools/setup.sh     # once: fetches QEMU, builds GRUB 2.12 into .tools/ (no root)
@@ -69,6 +75,14 @@ changes how far down the kernel is.
   proves Linux came up.
 - `tools/bot.py` boots the ISO headless, parses the serial terminal, plays
   the game, and checks that the kernel booted afterwards.
+
+## The browser build
+
+`make web` fills `web/` with a static site: `index.html`, the v86 emulator,
+and `ring0.iso` with a 32-bit kernel behind the stairs (v86 has no 64-bit
+CPU). `tools/bot.py --v86` runs the bot against it under Node. `web/` is
+checked in, binaries included, so it can be hosted without the toolchain; see
+`web/NOTICE.md` for what those binaries are and where their source lives.
 
 ## Putting it on a real machine
 

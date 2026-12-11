@@ -82,6 +82,31 @@ $(ISO): $(MODDIR)/rogue.mod $(GRUB_CFG) $(B)/initrd.img $(KERNEL)
 	cp $(B)/initrd.img $(B)/iso/boot/initrd.img
 	grub-mkrescue -d $(MODDIR) -o $@ $(B)/iso 2>$(B)/mkrescue.log || (cat $(B)/mkrescue.log; exit 1)
 
+# ---- Browser build ------------------------------------------------------
+# The same GRUB and module, booted in the v86 emulator (https://copy.sh/v86).
+# v86 emulates a 32-bit PC, so the kernel behind the stairs is a 32-bit one
+# (Alpine's linux-virt). web/ is a complete static site; it is checked in so
+# that it can be hosted without the toolchain.
+W32 := $(T)/web32
+
+$(B)/initrd32.img: boot/init | $(B)
+	rm -rf $(B)/initrd32 && mkdir -p $(B)/initrd32/bin $(B)/initrd32/proc $(B)/initrd32/dev
+	cp $(W32)/b/bin/busybox.static $(B)/initrd32/bin/busybox
+	cp boot/init $(B)/initrd32/init && chmod +x $(B)/initrd32/init
+	cd $(B)/initrd32 && find . | cpio -o -H newc --quiet | gzip -9 > ../initrd32.img
+
+$(B)/ring0-web.iso: $(MODDIR)/rogue.mod $(GRUB_CFG) $(B)/initrd32.img
+	rm -rf $(B)/iso32 && mkdir -p $(B)/iso32/boot/grub
+	cp $(GRUB_CFG) $(B)/iso32/boot/grub/grub.cfg
+	cp $(W32)/k/boot/vmlinuz-virt $(B)/iso32/boot/vmlinuz
+	cp $(B)/initrd32.img $(B)/iso32/boot/initrd.img
+	grub-mkrescue -d $(MODDIR) -o $@ $(B)/iso32 2>$(B)/mkrescue32.log || (cat $(B)/mkrescue32.log; exit 1)
+
+web: $(B)/ring0-web.iso
+	cp $(B)/ring0-web.iso web/ring0.iso
+	cp $(W32)/v86/package/build/libv86.js $(W32)/v86/package/build/v86.wasm \
+	  $(W32)/v86/seabios.bin $(W32)/v86/vgabios.bin web/
+
 QEMU := qemu-system-x86_64 -L $(T)/root/usr/share/qemu -L $(T)/root/usr/share/seabios -m 512 -nic none -cdrom $(ISO)
 
 # Play in this terminal, over the emulated serial port (Ctrl-A X quits QEMU).
@@ -98,4 +123,4 @@ $(B):
 clean:
 	rm -rf $(B)
 
-.PHONY: all run run-gui clean
+.PHONY: all web run run-gui clean

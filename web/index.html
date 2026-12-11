@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DESCENT TO RING 0</title>
+<meta name="description" content="A roguelike inside the GRUB bootloader, running on an emulated PC in your browser. The stairs on level 5 boot Linux.">
+<style>
+  html, body { height: 100%; margin: 0; background: #000; color: #aaa; overflow: hidden; }
+  body { font: 13px/1.4 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  /* v86 draws the 80x25 text screen into this div; we scale it to fit. */
+  #screen { transform-origin: center; }
+  #screen > div {
+    white-space: pre; font: 14px/16px "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    color: #aaa; background: #000;
+  }
+  #screen canvas { display: none; image-rendering: pixelated; }
+  #veil {
+    position: fixed; inset: 0; display: grid; place-items: center; text-align: center;
+    background: rgba(0, 0, 0, .82); color: #fff; cursor: pointer; padding: 1em;
+  }
+  #veil[hidden] { display: none; }
+  #veil b { color: #5ff; font-weight: normal; letter-spacing: .3em; }
+  #veil p { margin: .6em 0; }
+  #veil .dim { color: #888; }
+  #bar { width: min(60vw, 320px); height: 4px; background: #222; margin: 1em auto; }
+  #bar i { display: block; height: 100%; width: 0; background: #5ff; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="screen"><div></div><canvas></canvas></div>
+</div>
+<div id="veil">
+  <div>
+    <p><b>DESCENT TO RING 0</b></p>
+    <p id="status">Loading a PC...</p>
+    <div id="bar"><i></i></div>
+    <p class="dim">A real GRUB, on an emulated PC. Needs a keyboard.<br>
+       Enter picks the menu entry. hjkl or arrows move. ? for help.</p>
+  </div>
+</div>
+<script src="libv86.js"></script>
+<script>
+(function () {
+  var screen = document.getElementById("screen");
+  var veil = document.getElementById("veil");
+  var status = document.getElementById("status");
+  var bar = document.querySelector("#bar i");
+  var ready = false;
+
+  var emulator = new V86({
+    wasm_path: "v86.wasm",
+    memory_size: 192 * 1024 * 1024,
+    vga_memory_size: 2 * 1024 * 1024,
+    screen_container: screen,
+    bios: { url: "seabios.bin" },
+    vga_bios: { url: "vgabios.bin" },
+    cdrom: { url: "ring0.iso" },
+    autostart: true,
+  });
+
+  emulator.add_listener("download-progress", function (e) {
+    if (e.file_name && e.file_name.indexOf("ring0.iso") >= 0 && e.total)
+      bar.style.width = (100 * e.loaded / e.total) + "%";
+  });
+  emulator.add_listener("emulator-ready", function () {
+    ready = true;
+    bar.parentNode.style.visibility = "hidden";
+    status.textContent = "Click or press a key to start.";
+  });
+
+  // offsetWidth/Height ignore transforms, so this measures the unscaled screen.
+  function fit() {
+    var w = screen.offsetWidth, h = screen.offsetHeight;
+    if (!w || !h) return;
+    var s = Math.min(window.innerWidth / w, window.innerHeight / h) * 0.98;
+    screen.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  new ResizeObserver(fit).observe(screen);
+
+  function start() {
+    if (!ready) return;
+    veil.hidden = true;
+    window.focus();
+  }
+  veil.addEventListener("click", start);
+  window.addEventListener("keydown", function () { if (!veil.hidden) start(); });
+  // Embedded in a page: losing focus means the keyboard goes elsewhere.
+  window.addEventListener("blur", function () {
+    if (ready) { status.textContent = "Paused. Click to keep playing."; veil.hidden = false; }
+  });
+})();
+</script>
+</body>
+</html>

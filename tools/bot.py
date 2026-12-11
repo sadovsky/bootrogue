@@ -4,7 +4,7 @@
 It boots the ISO in QEMU, picks the menu entry, explores each level, fights,
 takes the stairs, and then checks that Linux really came up afterwards.
 
-    tools/bot.py [--tries N] [--shots DIR]
+    tools/bot.py [--tries N] [--shots DIR] [--v86]
 """
 import argparse, collections, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -121,9 +121,13 @@ class Bot:
         return "timeout"
 
 
-def run(shots=None):
+def run(shots=None, v86=False):
     mon = os.path.join(shots, "qemu-monitor.sock") if shots else None
-    m = Machine(monitor=mon)
+    if v86:     # the browser build, under Node (no screenshots there)
+        here = os.path.dirname(os.path.abspath(__file__))
+        m = Machine(cmd=["node", os.path.join(here, "v86-serial.mjs")])
+    else:
+        m = Machine(monitor=mon)
     try:
         if not m.wait_for("bottom of a dungeon", 60):
             return "no-menu"
@@ -158,13 +162,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--tries", type=int, default=5)
     ap.add_argument("--shots")
+    ap.add_argument("--v86", action="store_true",
+                    help="test the browser build (web/ring0.iso in v86)")
     a = ap.parse_args()
     if a.shots:
         os.makedirs(a.shots, exist_ok=True)
     tally = collections.Counter()
     for i in range(a.tries):
         print(f"run {i + 1}:", flush=True)
-        r = run(a.shots)
+        r = run(a.shots, a.v86)
         tally[r] += 1
         print(f"  -> {r}", flush=True)
         if r == "booted" and a.shots:

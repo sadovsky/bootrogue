@@ -10,18 +10,21 @@ T = os.path.join(ROOT, ".tools")
 
 
 class Machine:
-    def __init__(self, iso=None, monitor=None):
+    def __init__(self, iso=None, monitor=None, cmd=None):
         iso = iso or os.path.join(ROOT, "build", "ring0.iso")
         env = dict(os.environ)
         env["LD_LIBRARY_PATH"] = (f"{T}/root/usr/lib/x86_64-linux-gnu:"
                                   f"{T}/root/lib/x86_64-linux-gnu")
         env["QEMU_MODULE_DIR"] = f"{T}/root/usr/lib/x86_64-linux-gnu/qemu"
-        cmd = [f"{T}/root/usr/bin/qemu-system-x86_64",
+        custom = cmd is not None
+        cmd = cmd or [f"{T}/root/usr/bin/qemu-system-x86_64",
                "-L", f"{T}/root/usr/share/qemu", "-L", f"{T}/root/usr/share/seabios",
                "-m", "512", "-nic", "none", "-cdrom", iso, "-serial", "stdio",
                "-display", "none"]
         self.monitor = monitor
-        if monitor:
+        if custom:                   # some other machine that talks serial on stdio
+            pass
+        elif monitor:
             if os.path.exists(monitor):
                 os.unlink(monitor)
             cmd += ["-monitor", f"unix:{monitor},server,nowait"]

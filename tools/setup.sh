@@ -20,6 +20,23 @@ apt-get download "$K"
 dpkg -x "$K"_*.deb "$T/kernel"
 cp "$T"/kernel/boot/vmlinuz-* "$T/../boot/vmlinuz"
 
+# For the browser build (make web): the v86 emulator and its BIOS images, and
+# a 32-bit kernel and busybox from Alpine, since v86 emulates a 32-bit PC.
+mkdir -p "$T/web32/k" "$T/web32/b" "$T/web32/v86"
+cd "$T/web32"
+A=https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86
+for pkg in linux-virt busybox-static; do
+    f=$(curl -sf "$A/" | grep -o "$pkg-[0-9][^\"]*\.apk" | head -1)
+    curl -sfLO "$A/$f"
+done
+tar xzf linux-virt-*.apk -C k 2>/dev/null
+tar xzf busybox-static-*.apk -C b 2>/dev/null
+cd v86
+npm pack v86 --silent && tar xzf v86-*.tgz
+for f in seabios.bin vgabios.bin; do
+    curl -sfLO "https://raw.githubusercontent.com/copy/v86/master/bios/$f"
+done
+
 export PATH="$T/root/usr/bin:$PATH"
 export LD_LIBRARY_PATH="$T/root/usr/lib/x86_64-linux-gnu:$T/root/lib/x86_64-linux-gnu"
 export BISON_PKGDATADIR="$T/root/usr/share/bison" M4="$T/root/usr/bin/m4"
