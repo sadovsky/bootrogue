@@ -3,6 +3,12 @@
 A roguelike that runs inside the GRUB bootloader. The stairs on level 5 are
 how you boot your kernel.
 
+![Fighting a segfault on level 4, in the GRUB console](docs/dungeon.png)
+
+Take the stairs on the last level, and only then:
+
+![Linux booted, reporting the dungeon run](docs/booted.png)
+
 It is a real GRUB module (`rogue.mod`, about 15 KB) that adds a `rogue`
 command. The command returns success only if you take the stairs on the last
 level, so `grub.cfg` can gate the boot on it:
