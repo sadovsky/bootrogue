@@ -9,10 +9,12 @@
   html, body { height: 100%; margin: 0; background: #000; color: #aaa; overflow: hidden; }
   body { font: 13px/1.4 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
   #stage { position: fixed; inset: 0; display: grid; place-items: center; }
-  /* v86 draws the 80x25 text screen into this div; we scale it to fit. */
+  /* v86 draws the 80x25 text screen into this div; we scale it to fit. Rows
+     are spans with a background, so the line height has to clear the font's
+     full height or each row paints over the descenders of the one above. */
   #screen { transform-origin: center; }
   #screen > div {
-    white-space: pre; font: 14px/16px "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    white-space: pre; font: 14px/18px "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
     color: #aaa; background: #000;
   }
   #screen canvas { display: none; image-rendering: pixelated; }
